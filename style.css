@@ -1,0 +1,93 @@
+:root {
+    --primary: #00ffcc; /* Neon Cyan */
+    --secondary: #ff00ff; /* Neon Magenta */
+    --bg-dark: #0a0a0a;
+    --glass: rgba(255, 255, 255, 0.05);
+}
+
+body {
+    margin: 0;
+    padding: 0;
+    background-color: var(--bg-dark);
+    color: #fff;
+    font-family: 'Roboto Mono', monospace;
+    overflow-x: hidden;
+}
+
+/* Arka Plan Canvas */
+#matrix-canvas {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: -1;
+    opacity: 0.3;
+}
+
+/* Navigasyon */
+.navbar {
+    display: flex;
+    justify-content: space-between;
+    padding: 2rem 5%;
+    position: sticky;
+    top: 0;
+    background: rgba(10, 10, 10, 0.8);
+    backdrop-filter: blur(10px);
+    z-index: 100;
+}
+
+.logo {
+    font-family: 'Orbitron', sans-serif;
+    font-weight: bold;
+    color: var(--primary);
+}
+
+.nav-links {
+    list-style: none;
+    display: flex;
+    gap: 20px;
+}
+
+.nav-links a {
+    color: #fff;
+    text-decoration: none;
+    transition: 0.3s;
+}
+
+.nav-links a:hover {
+    color: var(--primary);
+    text-shadow: 0 0 10px var(--primary);
+}
+
+/* Cam Efekti Panelleri */
+.glass-section {
+    margin: 4rem auto;
+    width: 80%;
+    padding: 2rem;
+    background: var(--glass);
+    border-left: 4px solid var(--primary);
+    backdrop-filter: blur(5px);
+    border-radius: 5px;
+    box-shadow: 0 0 20px rgba(0, 255, 204, 0.1);
+}
+
+h2 {
+    font-family: 'Orbitron', sans-serif;
+    color: var(--secondary);
+}
+
+/* Glitch Efekti (Hero) */
+.hero {
+    height: 60vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+}
+
+.glitch {
+    font-size: 4rem;
+    font-family: 'Orbitron', sans-serif;
+    position: relative;
+    text-transform: uppercase;
+}

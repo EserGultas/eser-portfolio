@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Eser Gültaş | IT Systems & Backend</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --bg-main: #0b1120; 
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --accent-blue: #3b82f6; 
+            --accent-light: #60a5fa; 
+            --term-cyan: #38bdf8;
+            --term-green: #10b981;
+            
+            /* Kasmayı Engelleyen Tam Optimize Arkaplan */
+            --glass-bg: rgba(15, 23, 42, 0.95);
+            --glass-border: rgba(56, 189, 248, 0.2);
+        }
+
+        /* ===========================
+           SİBER FARE İMLECİ (CUSTOM CURSOR)
+        =========================== */
+        body, html { 
+            cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='%2338bdf8' stroke-width='2' d='M12,0 L12,24 M0,12 L24,12'/%3E%3Ccircle cx='12' cy='12' r='3' fill='none' stroke='%2338bdf8'/%3E%3C/svg%3E") 12 12, crosshair;
+        }
+        a, button, .contact-item, .card, .btn-primary { 
+            cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='%2310b981' stroke-width='2' d='M12,0 L12,24 M0,12 L24,12'/%3E%3Ccircle cx='12' cy='12' r='4' fill='%2310b981' opacity='0.5'/%3E%3C/svg%3E") 12 12, pointer !important;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; scroll-behavior: smooth; }
+        body { background-color: var(--bg-main); color: var(--text-primary); line-height: 1.6; overflow-x: hidden; }
+        body.locked { overflow: hidden; }
+
+        /* ===========================
+           GİRİŞ EKRANI (DİNAMİK HUD)
+        =========================== */
+        #intro-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #05080f; z-index: 9999; display: flex; justify-content: center; align-items: center; }
+        canvas#matrix-bg { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 1; opacity: 0.15; pointer-events: none; }
+        
+        .terminal-window { position: relative; z-index: 2; width: 90%; max-width: 600px; background: rgba(11, 17, 32, 0.95); border: 1px solid var(--glass-border); box-shadow: 0 10px 40px rgba(0,0,0,0.8); border-radius: 4px; overflow: hidden; text-align: left; transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+        .terminal-header { background: rgba(255,255,255,0.05); padding: 8px 15px; border-bottom: 1px solid rgba(59, 130, 246, 0.2); font-family: 'JetBrains Mono', monospace; font-size: 0.8rem; color: var(--text-secondary); }
+        .terminal-body { padding: 15px; font-family: 'JetBrains Mono', monospace; font-size: 0.95rem; color: var(--term-cyan); min-height: 150px; }
+        .term-line { margin-bottom: 6px; }
+        .cursor { display: inline-block; width: 8px; height: 15px; background-color: var(--term-cyan); vertical-align: middle; animation: blink 0.8s step-end infinite; }
+        
+        #approval-box { display: none; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 3; background: rgba(15, 23, 42, 0.98); border: 1px solid var(--glass-border); border-left: 4px solid var(--accent-blue); padding: 25px 40px; box-shadow: 0 15px 40px rgba(0,0,0,0.9); animation: sec-pop 0.4s forwards; min-width: 380px; border-radius: 8px;}
+        .tool-header { font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; color: var(--accent-light); letter-spacing: 2px; margin-bottom: 12px; opacity: 0.8; }
+        .approval-title { font-family: 'Inter', sans-serif; font-size: 1.5rem; font-weight: 600; color: #ffffff; letter-spacing: 1px; margin-bottom: 5px; }
+        .approval-subtitle { font-family: 'Inter', sans-serif; font-size: 0.95rem; color: var(--text-secondary); font-weight: 400; }
+        .system-bar { margin-top: 20px; height: 2px; background: rgba(59, 130, 246, 0.15); width: 100%; position: relative; overflow: hidden; }
+        .system-bar-fill { position: absolute; top: 0; left: 0; height: 100%; background: var(--accent-light); width: 0%; animation: fill-system-bar 1.2s ease-out forwards; }
+
+        @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
+        @keyframes sec-pop { from { opacity: 0; transform: translate(-50%, -40%) scale(0.95); } to { opacity: 1; transform: translate(-50%, -50%) scale(1); } }
+        @keyframes fill-system-bar { 0% { width: 0%; } 50% { width: 70%; } 100% { width: 100%; } }
+
+        /* ===========================
+           ANA SİTE & WIDGETLAR
+        =========================== */
+        #main-content { opacity: 0; transition: opacity 0.8s ease-in; max-width: 1100px; margin: 0 auto; padding: 40px 20px 60px 20px; position: relative; z-index: 10; display: flex; flex-direction: column; min-height: 100vh; }
+        
+        .live-status-bar { display: flex; flex-wrap: wrap; gap: 15px; margin-bottom: 40px; padding: 15px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 8px; font-family: 'JetBrains Mono', monospace; font-size: 0.8rem; box-shadow: 0 4px 20px rgba(0,0,0,0.3);}
+        .status-item { display: flex; align-items: center; gap: 8px; color: var(--text-secondary); }
+        .status-val { color: var(--text-primary); }
+        .dot { width: 8px; height: 8px; border-radius: 50%; }
+        .dot.green { background-color: var(--term-green); box-shadow: 0 0 8px var(--term-green); animation: pulse 2s infinite; }
+        .dot.blue { background-color: var(--term-cyan); box-shadow: 0 0 8px var(--term-cyan); animation: pulse 3s infinite; }
+        @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.4; } 100% { opacity: 1; } }
+
+        /* HEADER & ANİMASYONLAR */
+        header { 
+            margin-bottom: 60px; border-bottom: 1px solid rgba(255,255,255,0.05); padding-bottom: 40px; 
+            animation: fadeInUp 1s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+            opacity: 0; animation-delay: 0.2s;
+        }
+        @keyframes fadeInUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+
+        .title-badge { 
+            display: inline-block; color: var(--term-cyan); font-size: 0.85rem; font-weight: 600; 
+            letter-spacing: 1px; text-transform: uppercase; margin-bottom: 20px; 
+            border: 1px solid var(--glass-border); padding: 8px 16px; border-radius: 4px;
+            background: rgba(56, 189, 248, 0.05); box-shadow: 0 0 15px rgba(56, 189, 248, 0.1);
+        }
+        
+        h1 { font-size: 3.8rem; font-weight: 800; color: var(--text-primary); margin-bottom: 20px; letter-spacing: -1px; }
+        
+        .highlight-name { 
+            background: linear-gradient(135deg, var(--accent-light), var(--term-cyan));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 0 30px rgba(56, 189, 248, 0.4);
+            display: inline-block;
+            transition: transform 0.3s, text-shadow 0.3s;
+        }
+        .highlight-name:hover { transform: scale(1.02); text-shadow: 0 0 50px rgba(56, 189, 248, 0.8); }
+        
+        .summary { color: var(--text-secondary); font-size: 1.1rem; max-width: 700px; line-height: 1.8; margin-bottom: 25px; }
+        
+        .header-buttons { display: flex; gap: 15px; flex-wrap: wrap; }
+        .btn-primary { display: inline-block; background-color: var(--accent-blue); color: #fff; padding: 12px 28px; border-radius: 6px; text-decoration: none; font-weight: 600; transition: all 0.2s; border: none; font-size: 0.95rem; cursor: pointer; box-shadow: 0 4px 15px rgba(59, 130, 246, 0.3); }
+        .btn-primary:hover { background-color: #2563eb; transform: translateY(-2px); box-shadow: 0 6px 20px rgba(59, 130, 246, 0.5); }
+
+        /* ===========================
+           4'LÜ İSTATİSTİK SAYAÇLARI
+        =========================== */
+        .stats-container { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 24px; margin-bottom: 60px; text-align: center; }
+        .stat-box {
+            background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 12px;
+            padding: 30px 20px; transition: all 0.3s ease; box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.3);
+            display: flex; flex-direction: column; justify-content: center; align-items: center; min-height: 220px; gap: 10px;
+        }
+        .stat-box:hover { transform: translateY(-5px); border-color: rgba(56, 189, 248, 0.5); box-shadow: 0 10px 30px -10px rgba(56, 189, 248, 0.3); }
+        
+        .stat-number { font-size: 3.5rem; font-weight: 700; color: var(--term-cyan); font-family: 'JetBrains Mono', monospace; display: flex; justify-content: center; align-items: center; text-shadow: 0 0 15px rgba(56,189,248,0.3); }
+        .stat-number::before { content: attr(data-prefix); color: var(--accent-blue); font-size: 2.5rem; margin-right: 5px; opacity: 0.8; }
+        
+        .static-stat { font-size: 4rem; font-weight: 700; color: var(--term-cyan); font-family: 'Inter', sans-serif; margin-bottom: 5px; display: flex; justify-content: center; align-items: center; text-shadow: 0 0 15px rgba(56,189,248,0.3); line-height: 1; }
+        .static-stat span { color: var(--accent-blue); font-size: 2.5rem; margin-right: 5px; opacity: 0.8; font-family: 'JetBrains Mono', monospace; }
+
+        .stat-text { color: var(--text-primary); font-size: 1rem; font-weight: 500; letter-spacing: 0.5px; }
+
+        /* ===========================
+           HAKKIMDA BÖLÜMÜ STİLLERİ
+        =========================== */
+        .about-container { display: grid; grid-template-columns: repeat(auto-fit, minmax(350px, 1fr)); gap: 24px; margin-bottom: 60px; }
+        .glass-card { background: var(--glass-bg); border: 1px solid var(--glass-border); padding: 30px; border-radius: 12px; box-shadow: 0 10px 40px rgba(0,0,0,0.3); transition: transform 0.3s ease, box-shadow 0.3s ease; }
+        .glass-card:hover { transform: translateY(-5px); box-shadow: 0 15px 50px rgba(56, 189, 248, 0.2); border-color: rgba(56, 189, 248, 0.4); }
+        .glass-card p { color: var(--text-secondary); font-size: 1.05rem; line-height: 1.8; margin-bottom: 0; }
+
+        /* BÖLÜM BAŞLIKLARI VE KARTLAR */
+        h2 { font-size: 1.5rem; font-weight: 600; color: var(--text-primary); margin-bottom: 30px; display: flex; align-items: center; }
+        h2::after { content: ''; flex: 1; height: 1px; background: rgba(255,255,255,0.05); margin-left: 20px; }
+        .section-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 24px; margin-bottom: 60px; }
+        
+        .card { 
+            background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 12px; 
+            padding: 30px; transition: all 0.3s ease; display: flex; flex-direction: column; justify-content: flex-start;
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.3);
+        }
+        .card:hover { transform: translateY(-4px); border-color: rgba(59, 130, 246, 0.4); box-shadow: 0 12px 40px -10px rgba(56, 189, 248, 0.2); }
+        .card-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 15px; }
+        .card-title { font-size: 1.2rem; font-weight: 600; color: var(--text-primary); }
+        .card-subtitle { color: var(--accent-light); font-size: 0.9rem; font-weight: 500; margin-top: 4px; }
+        .card-date { color: var(--text-secondary); font-size: 0.85rem; }
+        .card p { color: var(--text-secondary); font-size: 0.95rem; margin-bottom: 20px; }
+        .tech-stack { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto;}
+        .tech-tag { background: rgba(59, 130, 246, 0.1); border: 1px solid rgba(59, 130, 246, 0.2); color: var(--accent-light); padding: 4px 12px; border-radius: 20px; font-size: 0.8rem; font-weight: 500; }
+        
+        /* STANDART LİSTELER */
+        .skill-list { list-style: none; margin-top: 15px; }
+        .skill-list li { position: relative; padding-left: 20px; margin-bottom: 10px; color: var(--text-secondary); font-size: 0.95rem; }
+        .skill-list li::before { content: '>'; position: absolute; left: 0; top: 0; color: var(--term-cyan); font-family: 'JetBrains Mono', monospace; font-weight: bold; }
+
+        /* ===========================
+           NEON İLERLEME ÇUBUKLARI (BOŞLUK DÜZELTİLDİ)
+        =========================== */
+        .neon-skills { margin-top: 15px; display: flex; flex-direction: column; gap: 20px; justify-content: flex-start; }
+        .neon-item { width: 100%; }
+        .neon-header { display: flex; justify-content: space-between; font-family: 'JetBrains Mono', monospace; font-size: 0.85rem; color: var(--text-primary); margin-bottom: 6px; }
+        .neon-header span:last-child { color: var(--term-cyan); }
+        .neon-bar-bg { width: 100%; height: 6px; background: rgba(255,255,255,0.05); border-radius: 4px; overflow: hidden; border: 1px solid rgba(255,255,255,0.05); }
+        .neon-bar-fill { height: 100%; background: var(--term-cyan); border-radius: 4px; box-shadow: 0 0 12px var(--term-cyan); position: relative; }
+        .neon-bar-fill::after { content: ''; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background-image: linear-gradient(90deg, transparent 50%, rgba(0,0,0,0.2) 50%); background-size: 8px 100%; }
+
+        /* KARİYER YOL HARİTASI */
+        .timeline { position: relative; max-width: 800px; margin: 0 auto 60px auto; padding-left: 30px; border-left: 2px solid rgba(255,255,255,0.1); }
+        .timeline-item { position: relative; margin-bottom: 30px; }
+        .timeline-item:last-child { margin-bottom: 0; }
+        .timeline-dot { position: absolute; left: -39px; top: 0; width: 16px; height: 16px; border-radius: 50%; background: var(--bg-main); border: 2px solid var(--accent-blue); }
+        .timeline-item.active .timeline-dot { background: var(--accent-blue); box-shadow: 0 0 10px var(--accent-blue); }
+        .timeline-item.planned .timeline-dot { border-style: dashed; border-color: var(--text-secondary); }
+        .timeline-date { font-family: 'JetBrains Mono', monospace; font-size: 0.85rem; color: var(--accent-light); margin-bottom: 5px; }
+        .timeline-item.planned .timeline-date { color: var(--text-secondary); }
+        .timeline-content { background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 8px; padding: 20px; }
+        .timeline-content h3 { font-size: 1.1rem; color: var(--text-primary); margin-bottom: 5px; }
+        .timeline-content p { font-size: 0.95rem; color: var(--text-secondary); }
+
+        /* ALT İLETİŞİM */
+        .contact-section { margin-top: auto; text-align: center; padding: 40px 0 20px 0; position: relative; border-top: 1px solid rgba(255,255,255,0.05); }
+        .contact-wrapper { position: relative; display: inline-block; }
+        .contact-btn { display: inline-block; background-color: var(--accent-blue); color: #fff; padding: 14px 32px; border-radius: 6px; text-decoration: none; font-weight: 600; transition: all 0.2s; cursor: pointer; border: none; font-size: 1rem; font-family: 'Inter', sans-serif; box-shadow: 0 4px 15px rgba(59, 130, 246, 0.3); }
+        .contact-btn:hover { background-color: #2563eb; transform: scale(1.02); box-shadow: 0 6px 20px rgba(59, 130, 246, 0.5);}
+        .contact-menu { display: none; position: absolute; bottom: calc(100% + 15px); left: 50%; transform: translateX(-50%); background: rgba(15, 23, 42, 0.95); border: 1px solid var(--glass-border); border-radius: 8px; padding: 10px; box-shadow: 0 15px 35px rgba(0,0,0,0.6); flex-direction: column; gap: 5px; min-width: 220px; z-index: 50; animation: slide-up 0.2s ease-out; }
+        .contact-menu::after { content: ''; position: absolute; bottom: -6px; left: 50%; transform: translateX(-50%) rotate(45deg); width: 12px; height: 12px; background: #0f172a; border-right: 1px solid var(--glass-border); border-bottom: 1px solid var(--glass-border); }
+        .contact-item { display: flex; align-items: center; gap: 12px; color: var(--text-primary); text-decoration: none; padding: 12px 15px; border-radius: 6px; font-weight: 500; font-size: 0.95rem; transition: background 0.2s; }
+        .contact-item:hover { background: rgba(59, 130, 246, 0.15); color: var(--accent-light); }
+        .contact-icon { font-family: 'JetBrains Mono', monospace; color: var(--term-cyan); font-weight: bold; }
+        @keyframes slide-up { from { opacity: 0; transform: translate(-50%, 15px); } to { opacity: 1; transform: translate(-50%, 0); } }
+        footer { margin-top: 30px; color: var(--text-secondary); font-size: 0.85rem; }
+
+    </style>
+</head>
+<body class="locked">
+
+    <div id="intro-overlay">
+        <div class="terminal-window" id="terminal">
+            <div class="terminal-header">sys.admin@core-infrastructure:~</div>
+            <div class="terminal-body" id="term-content"><span class="cursor" id="term-cursor"></span></div>
+        </div>
+        <div id="approval-box">
+            <div class="tool-header">[ SYS-ADMIN & BACKEND NODE ]</div>
+            <div class="approval-title">SYSTEM INITIALIZED</div>
+            <div class="approval-subtitle">Welcome to the Core Infrastructure.</div>
+            <div class="system-bar"><div class="system-bar-fill"></div></div>
+        </div>
+    </div>
+    
+    <canvas id="matrix-bg"></canvas>
+
+    <main id="main-content">
+        
+        <div class="live-status-bar">
+            <div class="status-item"><span class="dot green"></span> MAIN_DB: <span class="status-val">SYNCED</span></div>
+            <div class="status-item"><span class="dot blue"></span> API_GATEWAY: <span class="status-val">ONLINE</span></div>
+            <div class="status-item"><span class="dot green"></span> SERVER_NODE_01: <span class="status-val" id="uptime-counter">14d 05h 23m 12s</span></div>
+            <div class="status-item"><span class="dot blue"></span> AD_SERVICES: <span class="status-val">ACTIVE</span></div>
+        </div>
+
+        <header>
+            <div class="title-badge">IT Support Technician & Backend Developer</div>
+            <h1>Eser <span class="highlight-name">Gültaş</span></h1>
+            <p class="summary">
+                Sunucu donanımları, kurumsal ağ altyapısı ve sistem yönetimi konularında deneyimli BT Uzmanı. Python ve SQL kullanarak ilişkisel veritabanı mimarileri kuruyor, altyapı süreçlerini optimize eden backend çözümleri geliştiriyor ve mühendislik hedeflerim doğrultusunda eğitimime devam ediyorum.
+            </p>
+            <div class="header-buttons">
+                <button class="btn-primary" onclick="document.getElementById('contact-area').scrollIntoView({ behavior: 'smooth' });">Ağ Kur / Bağlantıya Geç</button>
+            </div>
+        </header>
+
+        <section>
+            <h2>Deneyim & Eğitim</h2>
+            <div class="section-grid">
+                <div class="card">
+                    <div class="card-header">
+                        <div>
+                            <div class="card-title">IT Support Technician</div>
+                            <div class="card-subtitle">Netforce Bilişim ve Danışmanlık</div>
+                        </div>
+                        <span class="card-date">2025 - Günümüz</span>
+                    </div>
+                    <p>Dell ve HPE sunucu donanımlarının yönetimi, kurumsal ağ altyapısı desteği ve son kullanıcı donanım/yazılım sorunlarının çözümü.</p>
+                    <div class="tech-stack">
+                        <span class="tech-tag">Server Management</span>
+                        <span class="tech-tag">Hardware</span>
+                        <span class="tech-tag">IT Infrastructure</span>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <div>
+                            <div class="card-title">Bilgisayar Programcılığı</div>
+                            <div class="card-subtitle">Atatürk Üniversitesi (AÖF)</div>
+                        </div>
+                        <span class="card-date">2025 - Devam Ediyor</span>
+                    </div>
+                    <p>Programlama temelleri, veritabanı yönetimi ve web teknolojileri üzerine akademik eğitim. Mezuniyet sonrası mühendislik tamamlama hedeflenmektedir.</p>
+                    <div class="tech-stack">
+                        <span class="tech-tag">C++</span>
+                        <span class="tech-tag">Python</span>
+                        <span class="tech-tag">SQL</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section>
+            <div class="stats-container" id="stats-area">
+                <div class="stat-box">
+                    <div class="stat-number" data-target="1" data-prefix="+">0</div>
+                    <div class="stat-text">Yıl Saha İçi Deneyim</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-number" data-target="10" data-prefix="+">0</div>
+                    <div class="stat-text">Tamamlanmış Proje</div>
+                </div>
+                <div class="stat-box">
+                    <div class="static-stat"><span>+</span>∞</div>
+                    <div class="stat-text">Donanım Test & Satışı</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-number" data-target="100" data-prefix="%">0</div>
+                    <div class="stat-text">Müşteri Memnuniyeti</div>
+                </div>
+            </div>
+        </section>
+
+        <section>
+            <h2>Hakkımda</h2>
+            <div class="about-container">
+                <div class="card glass-card">
+                    <p>Selam, ben Eser Gültaş. Bilişim dünyasının dinamik ve sürekli gelişen yapısına olan tutkum, beni hem sistem yönetimi hem de yazılım geliştirme alanlarında derinlemesine bilgi sahibi olmaya yöneltti. Mevcut eğitimime Atatürk Üniversitesi Açıköğretim Fakültesi Bilgisayar Programcılığı bölümünde devam ederken, edindiğim teorik bilgileri pratik deneyimlerle harmanlayarak bilişim ekosisteminin her iki yakasında da yetkinlik kazanmayı hedefliyorum. Bilişim sistemlerinin hem donanım katmanını anlamak hem de bu sistemleri yazılımla yönetebilmek, benim için profesyonel bir vizyonun temel taşıdır.</p>
+                </div>
+                <div class="card glass-card">
+                    <p>Netforce Bilişim ve Danışmanlık bünyesinde IT Destek Teknisyeni olarak çalışarak Dell ve HPE sunucu donanımlarının yönetimi, kurumsal ağ altyapısı desteği ve son kullanıcı donanım/yazılım sorunlarının çözümü konularında aktif olarak saha deneyimi kazanıyorum. Bu saha tecrübesini, Python ve SQL teknolojileriyle geliştirdiğim sistem otomasyonu, API ve backend servis süreçleriyle birleştiriyorum. Amacım, DGS ile mühendislik tamamlama hedefime ulaşarak kariyerimi sistem mimarisi, bulut altyapıları ve backend geliştirme ekseninde uzmanlaştırıp, ölçeklenebilir ve yüksek performanslı bilişim çözümleri üretmek.</p>
+                </div>
+            </div>
+        </section>
+
+        <section>
+            <h2>Teknik Yetkinlikler</h2>
+            <div class="section-grid">
+                
+                <div class="card">
+                    <div class="card-title" style="color: var(--accent-light);">Sistem Yönetimi</div>
+                    <ul class="skill-list">
+                        <li>Sistem optimizasyonu ve yüksek performans</li>
+                        <li>Switch donanım yapılandırmaları ve Cisco cihaz yönetimi</li>
+                        <li>Donanımsal RAID denetleyicileri (PERC, Smart Array) yapılandırması</li>
+                        <li>Event log inceleme ve servis çökme analizi</li>
+                        <li>Disk sağlığı (S.M.A.R.T) ve Boot/Açılış onarımı</li>
+                    </ul>
+                </div>
+
+                <div class="card">
+                    <div class="card-title" style="color: var(--accent-light);">Yazılım & Web Geliştirme</div>
+                    <ul class="skill-list">
+                        <li>Python ile sistem otomasyonu, API ve backend servis geliştirme</li>
+                        <li>C ve C++ ile algoritma inşası ve nesne yönelimli programlama (OOP)</li>
+                        <li>JavaScript, HTML ve CSS kullanarak dinamik web arayüzleri oluşturma</li>
+                        <li>WordPress altyapısı ile kurumsal web sitesi kurulumu ve yönetimi</li>
+                    </ul>
+                </div>
+                
+                <div class="card">
+                    <div class="card-title" style="color: var(--accent-light);">Ana Teknolojiler (Core Tech)</div>
+                    <div class="neon-skills">
+                        <div class="neon-item">
+                            <div class="neon-header"><span>Donanım (Sunucu & Ağ Altyapısı)</span><span>90%</span></div>
+                            <div class="neon-bar-bg"><div class="neon-bar-fill" style="width: 90%;"></div></div>
+                        </div>
+                        <div class="neon-item">
+                            <div class="neon-header"><span>Python (Backend & Otomasyon)</span><span>90%</span></div>
+                            <div class="neon-bar-bg"><div class="neon-bar-fill" style="width: 90%;"></div></div>
+                        </div>
+                        <div class="neon-item">
+                            <div class="neon-header"><span>Veritabanı (SQL & Tasarım)</span><span>85%</span></div>
+                            <div class="neon-bar-bg"><div class="neon-bar-fill" style="width: 85%;"></div></div>
+                        </div>
+                        <div class="neon-item">
+                            <div class="neon-header"><span>Windows Server Yönetimi</span><span>80%</span></div>
+                            <div class="neon-bar-bg"><div class="neon-bar-fill" style="width: 80%;"></div></div>
+                        </div>
+                        <div class="neon-item">
+                            <div class="neon-header"><span>C++ & Temel Algoritmalar</span><span>65%</span></div>
+                            <div class="neon-bar-bg"><div class="neon-bar-fill" style="width: 65%;"></div></div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <section>
+            <h2>Öne Çıkan Projeler (6 Proje Arşivi)</h2>
+            <div class="section-grid">
+                
+                <div class="card">
+                    <div class="card-header">
+                        <div>
+                            <div class="card-title">Kurumsal Veritabanı Mimarisi</div>
+                            <div class="card-subtitle">Envanter & Talep Yönetimi</div>
+                        </div>
+                    </div>
+                    <p>Şirket içi donanım envanterini (Dell, HPE sunucular) ve BT destek taleplerini merkezi olarak yönetmek için geliştirilmiş ilişkisel veritabanı (SQL) altyapısı ve yönetim arayüzü.</p>
+                    <div class="tech-stack"><span class="tech-tag">SQL</span><span class="tech-tag">Python</span><span class="tech-tag">Database Design</span></div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <div>
+                            <div class="card-title">RXS Özel Masaüstü Yazılımı</div>
+                            <div class="card-subtitle">Dosya & Yedekleme Otomasyonu</div>
+                        </div>
+                    </div>
+                    <p>Kullanıcıların dosyalarını güvenli bir şekilde şifreleyip depolayabildiği, özel arayüze (UI) sahip ve otomatik yedekleme fonksiyonları barındıran Python tabanlı masaüstü uygulaması.</p>
+                    <div class="tech-stack"><span class="tech-tag">Python</span><span class="tech-tag">Desktop App</span><span class="tech-tag">File System</span></div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <div>
+                            <div class="card-title">BT Yönetim & Sistem Scriptleri</div>
+                            <div class="card-subtitle">Altyapı Otomasyonu</div>
+                        </div>
+                    </div>
+                    <p>Ağ cihazlarını ve sunucu donanımlarını izleyerek süreçleri otomatize eden Python betikleri. Günlük operasyon yükünü azaltmak ve raporlamayı hızlandırmak için tasarlandı.</p>
+                    <div class="tech-stack"><span class="tech-tag">Automation</span><span class="tech-tag">Python Scripts</span><span class="tech-tag">SysAdmin</span></div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <div>
+                            <div class="card-title">Kurumsal Web Çözümleri</div>
+                            <div class="card-subtitle">Kişiye ve Şirkete Özel Tasarım</div>
+                        </div>
+                    </div>
+                    <p>Şahıs ve işletmeler için SEO uyumlu, mobil entegrasyonu sağlanmış, modern ve dinamik WordPress tabanlı web sitelerinin uçtan uca kurulumu ve sunucu yönetimi.</p>
+                    <div class="tech-stack"><span class="tech-tag">WordPress</span><span class="tech-tag">Web Design</span><span class="tech-tag">Hosting</span></div>
+                </div>
+                
+                <div class="card">
+                    <div class="card-header">
+                        <div>
+                            <div class="card-title">Ağ Anahtarı Yönetim Yazılımı</div>
+                            <div class="card-subtitle">CCTV ve Kurumsal Cihaz İzolasyonu</div>
+                        </div>
+                    </div>
+                    <p>Şirket ağına bağlı güvenlik kameraları (CCTV) ve personel bilgisayarlarının port bazlı erişimlerini yöneten, yetkisiz cihazları kısıtlayan kontrol ve yönetim aracı.</p>
+                    <div class="tech-stack"><span class="tech-tag">Networking</span><span class="tech-tag">Switch Config</span><span class="tech-tag">Security</span></div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <div>
+                            <div class="card-title">Finansal Veri & Takip Robotu</div>
+                            <div class="card-subtitle">Otomatize Piyasa Analizi</div>
+                        </div>
+                    </div>
+                    <p>Belirlenen hisse senetlerinin anlık fiyat değişimlerini API'ler üzerinden çekerek analiz eden ve kritik seviyelerde otomatik bildirim gönderen backend otomasyonu.</p>
+                    <div class="tech-stack"><span class="tech-tag">Python</span><span class="tech-tag">API Integration</span><span class="tech-tag">Automation</span></div>
+                </div>
+
+            </div>
+        </section>
+
+        <section>
+            <h2>Yol Haritam</h2>
+            <div class="timeline">
+                <div class="timeline-item">
+                    <div class="timeline-dot" style="background: var(--text-secondary); border-color: var(--text-secondary);"></div>
+                    <div class="timeline-date">2025 - Devam Ediyor</div>
+                    <div class="timeline-content">
+                        <h3>Akademik Temeller & Saha Deneyimi</h3>
+                        <p>AÖF Bilgisayar Programcılığı eğitimi ve Netforce Bilişim'de aktif IT Destek/Altyapı süreç yönetimi.</p>
+                    </div>
+                </div>
+
+                <div class="timeline-item active">
+                    <div class="timeline-dot"></div>
+                    <div class="timeline-date">2026 - Yakın Gelecek</div>
+                    <div class="timeline-content">
+                        <h3>Veritabanı & Backend Uzmanlığı</h3>
+                        <p>Python ve SQL teknolojileri üzerinde derinleşme. Sunucu donanımları ile haberleşen, kurum içi süreçleri hızlandıracak backend mimarileri kurgulama.</p>
+                    </div>
+                </div>
+
+                <div class="timeline-item planned">
+                    <div class="timeline-dot"></div>
+                    <div class="timeline-date">Planlanıyor (DGS)</div>
+                    <div class="timeline-content">
+                        <h3>Mühendislik Tamamlama</h3>
+                        <p>DGS ile eğitimimi Bilgisayar, Yazılım Mühendisliği veya Yönetim Bilişim Sistemleri (YBS) lisans programına tamamlayarak kariyerimi sistem mimarisi ekseninde büyütmek.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <div class="contact-section" id="contact-area">
+            <div class="contact-wrapper">
+                <div class="contact-menu" id="contact-menu">
+                    <a href="https://github.com/EserGultas" class="contact-item" target="_blank"><span class="contact-icon">&gt;_</span> GitHub Profilim</a>
+                    <a href="https://www.linkedin.com/in/eser-g%C3%BClta%C5%9F-83a375362/" class="contact-item" target="_blank"><span class="contact-icon">in</span> LinkedIn Ağım</a>
+                    <a href="mailto:eserrg6ltas@gmail.com" class="contact-item" target="_blank"><span class="contact-icon">@</span> E-Posta</a>
+                </div>
+                <button class="contact-btn" id="contact-btn">Ağ Kur / İletişime Geç</button>
+            </div>
+            <footer><p>&copy; 2026 Eser Gültaş. Backend & IT Portfolio.</p></footer>
+        </div>
+
+    </main>
+
+    <script>
+        // İLETİŞİM MENÜSÜ
+        const contactBtn = document.getElementById('contact-btn');
+        const contactMenu = document.getElementById('contact-menu');
+
+        contactBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            contactMenu.style.display = (contactMenu.style.display === 'flex') ? 'none' : 'flex';
+        });
+
+        document.addEventListener('click', (e) => {
+            if (!contactBtn.contains(e.target) && !contactMenu.contains(e.target)) {
+                contactMenu.style.display = 'none';
+            }
+        });
+
+        // ARKAPLAN: OPTİMİZE EDİLMİŞ MATRIX KODLARI
+        const canvas = document.getElementById('matrix-bg');
+        const ctx = canvas.getContext('2d', { alpha: false }); 
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        const chars = '01'; const fontSize = 16;
+        const columns = canvas.width / fontSize;
+        const drops = Array(Math.floor(columns)).fill(1);
+
+        function drawMatrix() {
+            ctx.fillStyle = 'rgba(11, 17, 32, 0.1)'; 
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            ctx.fillStyle = 'rgba(56, 189, 248, 0.3)'; 
+            ctx.font = fontSize + 'px monospace';
+            
+            for (let i = 0; i < drops.length; i++) {
+                const text = chars[Math.floor(Math.random() * chars.length)];
+                ctx.fillText(text, i * fontSize, drops[i] * fontSize);
+                if (drops[i] * fontSize > canvas.height && Math.random() > 0.95) { drops[i] = 0; }
+                drops[i]++;
+            }
+            requestAnimationFrame(drawMatrix); 
+        }
+        requestAnimationFrame(drawMatrix);
+
+        // CANLI UPTIME SAYACI
+        let uptimeDays = 14;
+        let uptimeHours = 5;
+        let uptimeMinutes = 23;
+        let uptimeSeconds = 12;
+
+        setInterval(() => {
+            uptimeSeconds++;
+            if (uptimeSeconds >= 60) { uptimeSeconds = 0; uptimeMinutes++; }
+            if (uptimeMinutes >= 60) { uptimeMinutes = 0; uptimeHours++; }
+            if (uptimeHours >= 24) { uptimeHours = 0; uptimeDays++; }
+            
+            const d = uptimeDays;
+            const h = String(uptimeHours).padStart(2, '0');
+            const m = String(uptimeMinutes).padStart(2, '0');
+            const s = String(uptimeSeconds).padStart(2, '0');
+            
+            const uptimeEl = document.getElementById('uptime-counter');
+            if (uptimeEl) {
+                uptimeEl.innerText = `${d}d ${h}h ${m}m ${s}s`;
+            }
+        }, 1000);
+
+        // DİNAMİK GİRİŞ SENARYOSU & SAYAÇ BAŞLATICI
+        const termContent = document.getElementById('term-content');
+        const cursor = document.getElementById('term-cursor');
+        const terminal = document.getElementById('terminal');
+        const approvalBox = document.getElementById('approval-box');
+        const introOverlay = document.getElementById('intro-overlay');
+        const mainContent = document.getElementById('main-content');
+
+        const fastBootLogs = [
+            "sys.admin@core-infrastructure:~# parsing credentials...",
+            "sys.admin@core-infrastructure:~# validating identity... <span style='color:#38bdf8'>[OK]</span>",
+            "sys.admin@core-infrastructure:~# connecting to main DB... <span style='color:#38bdf8'>[OK]</span>",
+            "sys.admin@core-infrastructure:~# launching interface... DONE"
+        ];
+
+        let logIndex = 0;
+        function quickLogs() {
+            if (logIndex < fastBootLogs.length) {
+                const line = document.createElement('div');
+                line.className = 'term-line';
+                line.innerHTML = '> ' + fastBootLogs[logIndex];
+                termContent.insertBefore(line, cursor);
+                logIndex++;
+                setTimeout(quickLogs, 250); 
+            } else {
+                setTimeout(showToolDashboard, 300);
+            }
+        }
+
+        function showToolDashboard() {
+            terminal.style.transform = 'scale(0.95) translateY(10px)';
+            terminal.style.opacity = '0';
+            setTimeout(() => {
+                terminal.style.display = 'none';
+                approvalBox.style.display = 'block'; 
+                setTimeout(() => {
+                    introOverlay.style.transition = 'opacity 0.6s ease';
+                    introOverlay.style.opacity = '0';
+                    setTimeout(() => {
+                        introOverlay.style.display = 'none';
+                        mainContent.style.opacity = '1';
+                        
+                        document.body.classList.remove('locked');
+                        initStatsObserver();
+                        
+                    }, 600);
+                }, 1500); 
+            }, 300);
+        }
+
+        setTimeout(quickLogs, 200);
+        
+        window.addEventListener('resize', () => { 
+            canvas.width = window.innerWidth; 
+            canvas.height = window.innerHeight; 
+        });
+
+        // 4'LÜ SAYAÇ ANİMASYONU
+        function initStatsObserver() {
+            let animated = false;
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting && !animated) {
+                        animated = true;
+                        const stats = document.querySelectorAll('.stat-number');
+                        stats.forEach(stat => {
+                            const target = +stat.getAttribute('data-target');
+                            if(isNaN(target)) return; 
+
+                            const duration = 2000; 
+                            let startTimestamp = null;
+                            
+                            const step = (timestamp) => {
+                                if (!startTimestamp) startTimestamp = timestamp;
+                                const progress = Math.min((timestamp - startTimestamp) / duration, 1);
+                                const easeOutQuad = 1 - (1 - progress) * (1 - progress);
+                                stat.innerText = Math.floor(easeOutQuad * target);
+                                
+                                if (progress < 1) {
+                                    window.requestAnimationFrame(step);
+                                } else {
+                                    stat.innerText = target;
+                                }
+                            };
+                            window.requestAnimationFrame(step);
+                        });
+                    }
+                });
+            }, { threshold: 0.5 }); 
+
+            const statsArea = document.getElementById('stats-area');
+            if (statsArea) {
+                observer.observe(statsArea);
+            }
+        }
+    </script>
+</body>
+</html>
